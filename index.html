@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feature-Guided A-Trous Denoising</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2228;
+      --muted: #5f6772;
+      --line: #d9dde3;
+      --paper: #f6f7f9;
+      --panel: #ffffff;
+      --accent: #006c67;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+    header {
+      padding: 32px 40px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    header p {
+      max-width: 900px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .scene {
+      padding: 24px 0 34px;
+      border-bottom: 1px solid var(--line);
+    }
+    .preliminary {
+      padding: 20px 0 10px;
+      max-width: 980px;
+    }
+    .preliminary h2 {
+      margin-bottom: 8px;
+    }
+    .preliminary p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: right;
+    }
+    figure {
+      margin: 0;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      background: #111;
+    }
+    .comparison img {
+      max-height: 760px;
+      object-fit: contain;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .metrics div {
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .metrics span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .metrics strong {
+      color: var(--accent);
+      font-size: 18px;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    figcaption {
+      padding-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 760px) {
+      header { padding: 24px 18px 16px; }
+      main { padding: 14px; }
+      .section-heading {
+        display: block;
+      }
+      .section-heading p {
+        margin-top: 4px;
+        text-align: left;
+      }
+      .metrics, .features {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Feature-Guided A-Trous Denoising</h1>
+    <p>Low-sample HW4 path tracing results filtered with normal, depth, and albedo guided A-trous wavelet denoising.</p>
+  </header>
+  <main>
+    <section class="preliminary">
+      <h2>Preliminary Results</h2>
+      <p>
+        These results compare low-sample path tracing against the feature-guided A-trous output and a higher-sample reference. The denoiser uses primary-hit normal, depth, and albedo buffers to reduce Monte Carlo noise while limiting blur across silhouettes and material boundaries.
+      </p>
+    </section>
+    
+            <section class="scene">
+              <div class="section-heading">
+                <h2>Cornell Box</h2>
+                <p>4 spp noisy input, 3 A-trous iterations, 16 spp reference.</p>
+              </div>
+              <figure class="comparison">
+                <img src="cornell/cornell_comparison.png" alt="Cornell Box noisy denoised reference comparison">
+              </figure>
+              <div class="metrics">
+                <div><span>Noisy PSNR</span><strong>10.85 dB</strong></div>
+                <div><span>Denoised PSNR</span><strong>11.18 dB</strong></div>
+                <div><span>Gain</span><strong>+0.32 dB</strong></div>
+              </div>
+              <div class="features">
+                <figure><img src="cornell/cornell_normal.png" alt="Cornell Box normal buffer"><figcaption>Normal</figcaption></figure>
+                <figure><img src="cornell/cornell_depth.png" alt="Cornell Box depth buffer"><figcaption>Depth</figcaption></figure>
+                <figure><img src="cornell/cornell_albedo.png" alt="Cornell Box albedo buffer"><figcaption>Albedo</figcaption></figure>
+              </div>
+            </section>
+            
+            <section class="scene">
+              <div class="section-heading">
+                <h2>Dragon</h2>
+                <p>4 spp noisy input, 3 A-trous iterations, 16 spp reference.</p>
+              </div>
+              <figure class="comparison">
+                <img src="dragon/dragon_comparison.png" alt="Dragon noisy denoised reference comparison">
+              </figure>
+              <div class="metrics">
+                <div><span>Noisy PSNR</span><strong>13.61 dB</strong></div>
+                <div><span>Denoised PSNR</span><strong>14.81 dB</strong></div>
+                <div><span>Gain</span><strong>+1.21 dB</strong></div>
+              </div>
+              <div class="features">
+                <figure><img src="dragon/dragon_normal.png" alt="Dragon normal buffer"><figcaption>Normal</figcaption></figure>
+                <figure><img src="dragon/dragon_depth.png" alt="Dragon depth buffer"><figcaption>Depth</figcaption></figure>
+                <figure><img src="dragon/dragon_albedo.png" alt="Dragon albedo buffer"><figcaption>Albedo</figcaption></figure>
+              </div>
+            </section>
+            
+  </main>
+</body>
+</html>
