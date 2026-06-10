@@ -3,196 +3,308 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Feature-Guided A-Trous Denoising</title>
+  <title>Adaptive Feature NLM Denoising</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #1d2228;
-      --muted: #5f6772;
-      --line: #d9dde3;
-      --paper: #f6f7f9;
-      --panel: #ffffff;
-      --accent: #006c67;
+      --ink: #1d2228; --muted: #5f6772; --line: #d9dde3;
+      --paper: #f6f7f9; --panel: #ffffff; --accent: #006c67; --accent-2: #914900;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      color: var(--ink);
-      background: var(--paper);
-      line-height: 1.45;
-    }
-    header {
-      padding: 32px 40px 20px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--line);
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 30px;
-      font-weight: 700;
-      letter-spacing: 0;
-    }
-    header p {
-      max-width: 900px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 15px;
-    }
-    main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 24px;
-    }
-    .scene {
-      padding: 24px 0 34px;
-      border-bottom: 1px solid var(--line);
-    }
-    .preliminary {
-      padding: 20px 0 10px;
-      max-width: 980px;
-    }
-    .preliminary h2 {
-      margin-bottom: 8px;
-    }
-    .preliminary p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 15px;
-    }
-    .section-heading {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 12px;
-    }
-    h2 {
-      margin: 0;
-      font-size: 22px;
-      letter-spacing: 0;
-    }
-    .section-heading p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      text-align: right;
-    }
-    figure {
-      margin: 0;
-    }
-    img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 1px solid var(--line);
-      background: #111;
-    }
-    .comparison img {
-      max-height: 760px;
-      object-fit: contain;
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      margin: 14px 0;
-    }
-    .metrics div {
-      padding: 12px 14px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-    }
-    .metrics span {
-      display: block;
-      color: var(--muted);
-      font-size: 12px;
-      margin-bottom: 4px;
-    }
-    .metrics strong {
-      color: var(--accent);
-      font-size: 18px;
-    }
-    .features {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-    figcaption {
-      padding-top: 6px;
-      color: var(--muted);
-      font-size: 13px;
-    }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.45; }
+    header { padding: 32px 40px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 8px; font-size: 30px; font-weight: 700; }
+    header p { max-width: 940px; margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .scene { padding: 24px 0 34px; border-bottom: 1px solid var(--line); }
+    .preliminary { padding: 20px 0 10px; max-width: 980px; }
+    .preliminary h2 { margin-bottom: 8px; }
+    .preliminary p { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 22px; }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
+    figure { margin: 0; }
+    img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #111; }
+    .comparison img { max-height: 760px; object-fit: contain; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; background: var(--panel); border: 1px solid var(--line); }
+    th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+    thead tr.group th { text-align: center; border-bottom: 1px solid var(--line); color: var(--ink); }
+    td.win { font-weight: 700; color: var(--accent); }
+    .grouped td, .grouped th { border-right: 1px solid #eef0f3; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .metrics div { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+    .metrics span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .metrics strong { color: var(--accent); font-size: 18px; }
+    .scene-note { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0 6px; }
+    .method div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
+    .method h3 { margin: 0 0 8px; font-size: 15px; }
+    .method p, .method li { color: var(--muted); font-size: 14px; }
+    .method ul { margin: 0; padding-left: 18px; }
+    .references a { color: var(--accent-2); }
+    figcaption { padding-top: 6px; color: var(--muted); font-size: 13px; }
     @media (max-width: 760px) {
       header { padding: 24px 18px 16px; }
       main { padding: 14px; }
-      .section-heading {
-        display: block;
-      }
-      .section-heading p {
-        margin-top: 4px;
-        text-align: left;
-      }
-      .metrics, .features {
-        grid-template-columns: 1fr;
-      }
+      .section-heading { display: block; }
+      .section-heading p { margin-top: 4px; text-align: left; }
+      .metrics, .features, .method { grid-template-columns: 1fr; }
+      th, td { font-size: 12px; padding: 7px 4px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Feature-Guided A-Trous Denoising</h1>
-    <p>Low-sample HW4 path tracing results filtered with normal, depth, and albedo guided A-trous wavelet denoising.</p>
+    <h1>Adaptive Feature-Space Monte Carlo Denoising</h1>
+    <p>Low-sample HW4 path tracing results: noisy input, A-trous baseline, feature NLM result, and reference, with the auxiliary feature buffers for each scene.</p>
   </header>
   <main>
-    <section class="preliminary">
-      <h2>Preliminary Results</h2>
-      <p>
-        These results compare low-sample path tracing against the feature-guided A-trous output and a higher-sample reference. The denoiser uses primary-hit normal, depth, and albedo buffers to reduce Monte Carlo noise while limiting blur across silhouettes and material boundaries.
-      </p>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Cornell Box MIS</h2>
+        <p>4 spp noisy input, 256 spp reference, 384&times;384.</p>
+      </div>
+      <figure class="comparison">
+        <img src="cornell/cornell_comparison.png" alt="Cornell Box MIS noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>10.83 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>11.14 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>12.32 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+1.18 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.647 &rarr; 0.729</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.291 &rarr; 0.141</strong></div>
+        <div><span>Fireflies flagged</span><strong>7.62%</strong></div>
+        <div><span>Denoise time</span><strong>10.6 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="cornell/cornell_normal.png" alt="Cornell Box MIS normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="cornell/cornell_depth.png" alt="Cornell Box MIS depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="cornell/cornell_albedo.png" alt="Cornell Box MIS albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="cornell/cornell_specular.png" alt="Cornell Box MIS specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="cornell/cornell_roughness.png" alt="Cornell Box MIS roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="cornell/cornell_variance.png" alt="Cornell Box MIS variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
     </section>
-    
-            <section class="scene">
-              <div class="section-heading">
-                <h2>Cornell Box</h2>
-                <p>4 spp noisy input, 3 A-trous iterations, 16 spp reference.</p>
-              </div>
-              <figure class="comparison">
-                <img src="cornell/cornell_comparison.png" alt="Cornell Box noisy denoised reference comparison">
-              </figure>
-              <div class="metrics">
-                <div><span>Noisy PSNR</span><strong>10.85 dB</strong></div>
-                <div><span>Denoised PSNR</span><strong>11.18 dB</strong></div>
-                <div><span>Gain</span><strong>+0.32 dB</strong></div>
-              </div>
-              <div class="features">
-                <figure><img src="cornell/cornell_normal.png" alt="Cornell Box normal buffer"><figcaption>Normal</figcaption></figure>
-                <figure><img src="cornell/cornell_depth.png" alt="Cornell Box depth buffer"><figcaption>Depth</figcaption></figure>
-                <figure><img src="cornell/cornell_albedo.png" alt="Cornell Box albedo buffer"><figcaption>Albedo</figcaption></figure>
-              </div>
-            </section>
-            
-            <section class="scene">
-              <div class="section-heading">
-                <h2>Dragon</h2>
-                <p>4 spp noisy input, 3 A-trous iterations, 16 spp reference.</p>
-              </div>
-              <figure class="comparison">
-                <img src="dragon/dragon_comparison.png" alt="Dragon noisy denoised reference comparison">
-              </figure>
-              <div class="metrics">
-                <div><span>Noisy PSNR</span><strong>13.61 dB</strong></div>
-                <div><span>Denoised PSNR</span><strong>14.81 dB</strong></div>
-                <div><span>Gain</span><strong>+1.21 dB</strong></div>
-              </div>
-              <div class="features">
-                <figure><img src="dragon/dragon_normal.png" alt="Dragon normal buffer"><figcaption>Normal</figcaption></figure>
-                <figure><img src="dragon/dragon_depth.png" alt="Dragon depth buffer"><figcaption>Depth</figcaption></figure>
-                <figure><img src="dragon/dragon_albedo.png" alt="Dragon albedo buffer"><figcaption>Albedo</figcaption></figure>
-              </div>
-            </section>
-            
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Cornell Box BRDF Sampling</h2>
+        <p>4 spp noisy input, 256 spp reference, 320&times;320.</p>
+      </div>
+      <figure class="comparison">
+        <img src="cornell_brdf/cornell_brdf_comparison.png" alt="Cornell Box BRDF Sampling noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>10.62 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>10.90 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>11.96 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+1.06 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.633 &rarr; 0.709</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.292 &rarr; 0.147</strong></div>
+        <div><span>Fireflies flagged</span><strong>7.57%</strong></div>
+        <div><span>Denoise time</span><strong>6.9 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="cornell_brdf/cornell_brdf_normal.png" alt="Cornell Box BRDF Sampling normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="cornell_brdf/cornell_brdf_depth.png" alt="Cornell Box BRDF Sampling depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="cornell_brdf/cornell_brdf_albedo.png" alt="Cornell Box BRDF Sampling albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="cornell_brdf/cornell_brdf_specular.png" alt="Cornell Box BRDF Sampling specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="cornell_brdf/cornell_brdf_roughness.png" alt="Cornell Box BRDF Sampling roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="cornell_brdf/cornell_brdf_variance.png" alt="Cornell Box BRDF Sampling variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Cornell Box Cosine Sampling</h2>
+        <p>4 spp noisy input, 256 spp reference, 320&times;320.</p>
+      </div>
+      <figure class="comparison">
+        <img src="cornell_cosine/cornell_cosine_comparison.png" alt="Cornell Box Cosine Sampling noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>10.59 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>10.91 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>11.97 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+1.06 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.620 &rarr; 0.697</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.372 &rarr; 0.145</strong></div>
+        <div><span>Fireflies flagged</span><strong>7.47%</strong></div>
+        <div><span>Denoise time</span><strong>6.9 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="cornell_cosine/cornell_cosine_normal.png" alt="Cornell Box Cosine Sampling normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="cornell_cosine/cornell_cosine_depth.png" alt="Cornell Box Cosine Sampling depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="cornell_cosine/cornell_cosine_albedo.png" alt="Cornell Box Cosine Sampling albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="cornell_cosine/cornell_cosine_specular.png" alt="Cornell Box Cosine Sampling specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="cornell_cosine/cornell_cosine_roughness.png" alt="Cornell Box Cosine Sampling roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="cornell_cosine/cornell_cosine_variance.png" alt="Cornell Box Cosine Sampling variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Stanford Dragon</h2>
+        <p>4 spp noisy input, 256 spp reference, 384&times;288.</p>
+      </div>
+      <figure class="comparison">
+        <img src="dragon/dragon_comparison.png" alt="Stanford Dragon noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>14.87 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>17.11 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>20.21 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+3.10 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.740 &rarr; 0.885</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.125 &rarr; 0.056</strong></div>
+        <div><span>Fireflies flagged</span><strong>6.25%</strong></div>
+        <div><span>Denoise time</span><strong>7.8 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="dragon/dragon_normal.png" alt="Stanford Dragon normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="dragon/dragon_depth.png" alt="Stanford Dragon depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="dragon/dragon_albedo.png" alt="Stanford Dragon albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="dragon/dragon_specular.png" alt="Stanford Dragon specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="dragon/dragon_roughness.png" alt="Stanford Dragon roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="dragon/dragon_variance.png" alt="Stanford Dragon variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Stanford Bunny</h2>
+        <p>4 spp noisy input, 256 spp reference, 384&times;288.</p>
+      </div>
+      <figure class="comparison">
+        <img src="bunny/bunny_comparison.png" alt="Stanford Bunny noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>11.76 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>16.40 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>16.52 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+0.12 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.938 &rarr; 0.940</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.035 &rarr; 0.034</strong></div>
+        <div><span>Fireflies flagged</span><strong>3.84%</strong></div>
+        <div><span>Denoise time</span><strong>7.8 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="bunny/bunny_normal.png" alt="Stanford Bunny normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="bunny/bunny_depth.png" alt="Stanford Bunny depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="bunny/bunny_albedo.png" alt="Stanford Bunny albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="bunny/bunny_specular.png" alt="Stanford Bunny specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="bunny/bunny_roughness.png" alt="Stanford Bunny roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="bunny/bunny_variance.png" alt="Stanford Bunny variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Blender Suzanne</h2>
+        <p>4 spp noisy input, 256 spp reference, 384&times;288.</p>
+      </div>
+      <figure class="comparison">
+        <img src="monkey/monkey_comparison.png" alt="Blender Suzanne noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>13.54 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>18.01 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>18.49 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+0.49 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.946 &rarr; 0.953</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.033 &rarr; 0.026</strong></div>
+        <div><span>Fireflies flagged</span><strong>2.81%</strong></div>
+        <div><span>Denoise time</span><strong>7.8 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="monkey/monkey_normal.png" alt="Blender Suzanne normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="monkey/monkey_depth.png" alt="Blender Suzanne depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="monkey/monkey_albedo.png" alt="Blender Suzanne albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="monkey/monkey_specular.png" alt="Blender Suzanne specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="monkey/monkey_roughness.png" alt="Blender Suzanne roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="monkey/monkey_variance.png" alt="Blender Suzanne variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Asian Dragon</h2>
+        <p>4 spp noisy input, 256 spp reference, 448&times;320.</p>
+      </div>
+      <figure class="comparison">
+        <img src="asian_dragon/asian_dragon_comparison.png" alt="Asian Dragon noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>13.59 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>17.42 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>17.73 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+0.31 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.926 &rarr; 0.926</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.048 &rarr; 0.039</strong></div>
+        <div><span>Fireflies flagged</span><strong>2.90%</strong></div>
+        <div><span>Denoise time</span><strong>10.0 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="asian_dragon/asian_dragon_normal.png" alt="Asian Dragon normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="asian_dragon/asian_dragon_depth.png" alt="Asian Dragon depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="asian_dragon/asian_dragon_albedo.png" alt="Asian Dragon albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="asian_dragon/asian_dragon_specular.png" alt="Asian Dragon specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="asian_dragon/asian_dragon_roughness.png" alt="Asian Dragon roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="asian_dragon/asian_dragon_variance.png" alt="Asian Dragon variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>Veach MIS Panels</h2>
+        <p>4 spp noisy input, 256 spp reference, 384&times;256.</p>
+      </div>
+      <figure class="comparison">
+        <img src="veach_mis/veach_mis_comparison.png" alt="Veach MIS Panels noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>7.46 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>11.23 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>11.63 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>+0.40 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.505 &rarr; 0.564</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.091 &rarr; 0.086</strong></div>
+        <div><span>Fireflies flagged</span><strong>7.93%</strong></div>
+        <div><span>Denoise time</span><strong>6.8 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="veach_mis/veach_mis_normal.png" alt="Veach MIS Panels normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="veach_mis/veach_mis_depth.png" alt="Veach MIS Panels depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="veach_mis/veach_mis_albedo.png" alt="Veach MIS Panels albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="veach_mis/veach_mis_specular.png" alt="Veach MIS Panels specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="veach_mis/veach_mis_roughness.png" alt="Veach MIS Panels roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="veach_mis/veach_mis_variance.png" alt="Veach MIS Panels variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
+    <section class="scene">
+      <div class="section-heading">
+        <h2>GGX Sphere Sweep</h2>
+        <p>4 spp noisy input, 256 spp reference, 640&times;140.</p>
+      </div>
+      <figure class="comparison">
+        <img src="ggx_spheres/ggx_spheres_comparison.png" alt="GGX Sphere Sweep noisy baseline feature NLM reference comparison">
+      </figure>
+      <div class="metrics">
+        <div><span>Noisy PSNR</span><strong>13.15 dB</strong></div>
+        <div><span>A-trous PSNR</span><strong>16.26 dB</strong></div>
+        <div><span>Feature NLM PSNR</span><strong>16.04 dB</strong></div>
+        <div><span>NLM over baseline</span><strong>-0.22 dB</strong></div>
+        <div><span>SSIM (A-trous &rarr; NLM)</span><strong>0.924 &rarr; 0.929</strong></div>
+        <div><span>relMSE (A-trous &rarr; NLM)</span><strong>0.122 &rarr; 0.089</strong></div>
+        <div><span>Fireflies flagged</span><strong>5.78%</strong></div>
+        <div><span>Denoise time</span><strong>6.3 s</strong></div>
+      </div>
+      <div class="features">
+        <figure><img src="ggx_spheres/ggx_spheres_normal.png" alt="GGX Sphere Sweep normal buffer"><figcaption>Normal</figcaption></figure>
+<figure><img src="ggx_spheres/ggx_spheres_depth.png" alt="GGX Sphere Sweep depth buffer"><figcaption>Depth</figcaption></figure>
+<figure><img src="ggx_spheres/ggx_spheres_albedo.png" alt="GGX Sphere Sweep albedo buffer"><figcaption>Albedo</figcaption></figure>
+<figure><img src="ggx_spheres/ggx_spheres_specular.png" alt="GGX Sphere Sweep specular buffer"><figcaption>Specular</figcaption></figure>
+<figure><img src="ggx_spheres/ggx_spheres_roughness.png" alt="GGX Sphere Sweep roughness buffer"><figcaption>Roughness</figcaption></figure>
+<figure><img src="ggx_spheres/ggx_spheres_variance.png" alt="GGX Sphere Sweep variance buffer"><figcaption>Variance</figcaption></figure>
+      </div>
+    </section>
   </main>
 </body>
 </html>
